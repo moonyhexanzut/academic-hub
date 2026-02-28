@@ -1,58 +1,79 @@
+"use client";
 import React, { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 
-export default function AcademicHub() {
-  // ---------------- LOGIN STATE ----------------
-  const [user, setUser] = useState(null);
-  const [usernameInput, setUsernameInput] = useState("");
+// ---------- Dummy UI Components ----------
+const Card = ({ children }) => (
+  <div className="border rounded-2xl shadow-lg p-4">{children}</div>
+);
 
-  // ---------------- APP STATE ----------------
+const CardContent = ({ children }) => <div className="space-y-3">{children}</div>;
+
+const Button = (props) => (
+  <button
+    {...props}
+    className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+  >
+    {props.children}
+  </button>
+);
+
+const Input = (props) => (
+  <input
+    {...props}
+    className="border p-2 rounded w-full focus:outline-blue-500"
+  />
+);
+
+// ---------- Academic Hub Component ----------
+export default function AcademicHub() {
+  // ----------- Login State -----------
+  const [username, setUsername] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  // ----------- Tasks / Assignment Dashboard -----------
   const [tasks, setTasks] = useState([]);
   const [taskInput, setTaskInput] = useState("");
   const [dueInput, setDueInput] = useState("");
+
+  // ----------- Timer / Pomodoro -----------
   const [timer, setTimer] = useState(1500);
   const [isRunning, setIsRunning] = useState(false);
   const [weeklyStudy, setWeeklyStudy] = useState(0);
+
+  // ----------- AI Study Helper -----------
   const [aiInput, setAiInput] = useState("");
   const [aiResponse, setAiResponse] = useState("");
 
-  // ---------------- LOAD USER ----------------
+  // ----------- Load / Save Local Storage -----------
   useEffect(() => {
-    const savedUser = localStorage.getItem("academicHubUser");
-    if (savedUser) setUser(savedUser);
-  }, []);
-
-  // ---------------- LOAD USER DATA ----------------
-  useEffect(() => {
-    if (!user) return;
-
-    const savedData = JSON.parse(localStorage.getItem(`academicHubData_${user}`));
-    if (savedData) {
-      setTasks(savedData.tasks || []);
-      setWeeklyStudy(savedData.weeklyStudy || 0);
+    if (loggedIn) {
+      const data = localStorage.getItem(`hub-${username}`);
+      if (data) {
+        const parsed = JSON.parse(data);
+        setTasks(parsed.tasks || []);
+        setWeeklyStudy(parsed.weeklyStudy || 0);
+      }
     }
-  }, [user]);
+  }, [loggedIn]);
 
-  // ---------------- SAVE USER DATA ----------------
   useEffect(() => {
-    if (!user) return;
-    localStorage.setItem(
-      `academicHubData_${user}`,
-      JSON.stringify({ tasks, weeklyStudy })
-    );
-  }, [tasks, weeklyStudy, user]);
+    if (loggedIn) {
+      localStorage.setItem(
+        `hub-${username}`,
+        JSON.stringify({ tasks, weeklyStudy })
+      );
+    }
+  }, [tasks, weeklyStudy, loggedIn]);
 
-  // ---------------- TIMER LOGIC ----------------
+  // ----------- Timer Logic -----------
   useEffect(() => {
     let interval;
     if (isRunning && timer > 0) {
       interval = setInterval(() => {
         setTimer((prev) => prev - 1);
       }, 1000);
-    } else if (timer === 0) {
+    } else if (timer === 0 && isRunning) {
       setIsRunning(false);
       setWeeklyStudy((prev) => prev + 25);
       setTimer(1500);
@@ -60,17 +81,7 @@ export default function AcademicHub() {
     return () => clearInterval(interval);
   }, [isRunning, timer]);
 
-  const login = () => {
-    if (!usernameInput) return;
-    localStorage.setItem("academicHubUser", usernameInput);
-    setUser(usernameInput);
-  };
-
-  const logout = () => {
-    localStorage.removeItem("academicHubUser");
-    setUser(null);
-  };
-
+  // ----------- Helper Functions -----------
   const addTask = () => {
     if (!taskInput) return;
     setTasks([...tasks, { text: taskInput, due: dueInput, completed: false }]);
@@ -92,46 +103,41 @@ export default function AcademicHub() {
 
   const fakeAIResponse = () => {
     setAiResponse(
-      "Study Strategy: Break the topic into smaller sections, summarize each part, and quiz yourself after reviewing."
+      "This is a study suggestion: Break the topic into smaller sections, summarize each part, and quiz yourself after reviewing."
     );
   };
 
-  // ---------------- LOGIN SCREEN ----------------
-  if (!user) {
+  // ----------- Render Login Screen -----------
+  if (!loggedIn) {
     return (
-      <div className="h-screen flex items-center justify-center">
-        <Card className="rounded-2xl shadow-lg w-96">
-          <CardContent className="p-6 space-y-4">
-            <h1 className="text-2xl font-bold text-center">Academic Hub Login</h1>
-            <Input
-              placeholder="Enter username"
-              value={usernameInput}
-              onChange={(e) => setUsernameInput(e.target.value)}
-            />
-            <Button className="w-full" onClick={login}>
-              Login
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="flex flex-col items-center justify-center min-h-screen p-6">
+        <h1 className="text-3xl font-bold mb-4">Academic Hub Login</h1>
+        <Input
+          placeholder="Enter username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
+        <Button className="mt-3" onClick={() => setLoggedIn(true)}>
+          Login
+        </Button>
       </div>
     );
   }
 
-  // ---------------- MAIN APP ----------------
+  // ----------- Render Main App -----------
   return (
     <div className="p-6 grid gap-6 md:grid-cols-2">
       <motion.h1
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-3xl font-bold col-span-full flex justify-between"
+        className="text-3xl font-bold col-span-full"
       >
-        Academic Hub — {user}
-        <Button onClick={logout}>Logout</Button>
+        Academic Hub
       </motion.h1>
 
       {/* Assignment Dashboard */}
-      <Card className="rounded-2xl shadow-lg">
-        <CardContent className="p-4 space-y-3">
+      <Card>
+        <CardContent>
           <h2 className="text-xl font-semibold">Smart Assignment Dashboard</h2>
           <div className="flex gap-2">
             <Input
@@ -146,11 +152,13 @@ export default function AcademicHub() {
             />
             <Button onClick={addTask}>Add</Button>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 mt-2">
             {tasks.map((task, i) => (
               <div
                 key={i}
-                className={`p-2 rounded-lg border cursor-pointer ${task.completed ? "line-through opacity-50" : ""}`}
+                className={`p-2 rounded-lg border cursor-pointer ${
+                  task.completed ? "line-through opacity-50" : ""
+                }`}
                 onClick={() => toggleTask(i)}
               >
                 {task.text} {task.due && `- Due ${task.due}`}
@@ -161,8 +169,8 @@ export default function AcademicHub() {
       </Card>
 
       {/* Study Timer */}
-      <Card className="rounded-2xl shadow-lg">
-        <CardContent className="p-4 space-y-3 text-center">
+      <Card>
+        <CardContent className="text-center">
           <h2 className="text-xl font-semibold">Study Timer (Pomodoro)</h2>
           <div className="text-4xl font-bold">{formatTime(timer)}</div>
           <Button onClick={() => setIsRunning(!isRunning)}>
@@ -172,16 +180,16 @@ export default function AcademicHub() {
       </Card>
 
       {/* Weekly Overview */}
-      <Card className="rounded-2xl shadow-lg">
-        <CardContent className="p-4 space-y-3">
+      <Card>
+        <CardContent>
           <h2 className="text-xl font-semibold">Weekly Study Overview</h2>
           <p>Total Study Minutes This Week: {weeklyStudy}</p>
         </CardContent>
       </Card>
 
       {/* AI Study Helper */}
-      <Card className="rounded-2xl shadow-lg">
-        <CardContent className="p-4 space-y-3">
+      <Card>
+        <CardContent>
           <h2 className="text-xl font-semibold">AI Study Helper</h2>
           <Input
             placeholder="Ask a study question..."
@@ -194,6 +202,16 @@ export default function AcademicHub() {
           )}
         </CardContent>
       </Card>
+
+      {/* Logout Button */}
+      <div className="col-span-full flex justify-end">
+        <Button
+          className="bg-red-500 hover:bg-red-600"
+          onClick={() => setLoggedIn(false)}
+        >
+          Logout
+        </Button>
+      </div>
     </div>
   );
 }
